@@ -1,4 +1,4 @@
-"""Premium card and metric widgets."""
+"""Card and metric widgets."""
 
 from __future__ import annotations
 

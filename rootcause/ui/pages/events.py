@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from PyQt6.QtWidgets import (
     QHBoxLayout, QVBoxLayout, QLabel, QTableWidget, QTableWidgetItem,
-    QHeaderView, QTabWidget, QWidget,
+    QHeaderView, QTabWidget, QWidget, QStackedWidget,
 )
 
 from rootcause.core.analysis.event_analyzer import EventLogAnalyzer
 from rootcause.ui.pages.base_page import BasePage
-from rootcause.ui.widgets.cards import Card, MetricCard, StatusBadge
+from rootcause.ui.widgets.cards import Card, MetricCard
+from rootcause.ui.widgets.empty_state import EmptyState
 from rootcause.ui.theme import Colors
 
 
@@ -21,6 +22,16 @@ class EventsPage(BasePage):
     def _build_ui(self) -> None:
         self.add_page_header("Event Log Analysis", "System and application event log review")
 
+        self._stack = QStackedWidget()
+        self._empty = EmptyState("Run a full scan to analyze event logs.")
+        self._empty.scan_requested.connect(self.request_full_scan)
+        self._stack.addWidget(self._empty)
+
+        data_panel = QWidget()
+        data_layout = QVBoxLayout(data_panel)
+        data_layout.setContentsMargins(0, 0, 0, 0)
+        data_layout.setSpacing(16)
+
         metrics = QHBoxLayout()
         self._sys_errors = MetricCard("System Errors")
         self._app_errors = MetricCard("App Errors")
@@ -30,7 +41,7 @@ class EventsPage(BasePage):
         metrics.addWidget(self._app_errors)
         metrics.addWidget(self._warnings)
         metrics.addWidget(self._repeated)
-        self._layout.addLayout(metrics)
+        data_layout.addLayout(metrics)
 
         self._tabs = QTabWidget()
         self._critical_table = self._make_table(["Time", "Level", "Provider", "Message"])
@@ -40,14 +51,15 @@ class EventsPage(BasePage):
         self._tabs.addTab(self._wrap(self._critical_table), "Critical & Errors")
         self._tabs.addTab(self._wrap(self._warnings_table), "Warnings")
         self._tabs.addTab(self._wrap(self._repeated_table), "Repeated Failures")
-
-        self._layout.addWidget(self._tabs)
+        data_layout.addWidget(self._tabs)
 
         self._rec_card = Card("Recommendations")
         self._rec_layout = QVBoxLayout()
         self._rec_card.add_layout(self._rec_layout)
-        self._layout.addWidget(self._rec_card)
+        data_layout.addWidget(self._rec_card)
 
+        self._stack.addWidget(data_panel)
+        self._layout.addWidget(self._stack)
         self.add_stretch()
 
     def _make_table(self, headers: list[str]) -> QTableWidget:
@@ -67,9 +79,11 @@ class EventsPage(BasePage):
         return w
 
     def on_show(self) -> None:
-        if not self.app._cached_snapshot:
-            self.app.run_full_collection()
-        self._populate()
+        if self.app.has_snapshot:
+            self._stack.setCurrentIndex(1)
+            self._populate()
+        else:
+            self._stack.setCurrentIndex(0)
 
     def _populate(self) -> None:
         events_data = self.app.snapshot.get("events", {})

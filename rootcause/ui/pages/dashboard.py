@@ -1,4 +1,4 @@
-"""Dashboard — premium system overview."""
+"""Dashboard - system overview."""
 
 from __future__ import annotations
 
@@ -141,6 +141,7 @@ class DashboardPage(BasePage):
         self._scan_btn.setEnabled(True)
         self._scan_btn.setText("  Run Full System Scan")
         self._update_display()
+        self.app.notify_if_needed()
 
     def _update_display(self) -> None:
         health = self.app.health

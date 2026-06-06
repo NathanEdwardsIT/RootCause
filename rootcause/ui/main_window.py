@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PyQt6.QtWidgets import QMainWindow, QWidget, QHBoxLayout, QStackedWidget, QVBoxLayout
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 
 from rootcause.ui.widgets.sidebar import Sidebar
 from rootcause.ui.widgets.background import AmbientBackground
@@ -19,6 +19,7 @@ from rootcause.ui.pages.repair import RepairPage
 from rootcause.ui.pages.reports import ReportsPage
 from rootcause.ui.pages.knowledge import KnowledgePage
 from rootcause.ui.pages.settings import SettingsPage
+from rootcause.ui.pages.history import HistoryPage
 
 
 class MainWindow(QMainWindow):
@@ -61,6 +62,7 @@ class MainWindow(QMainWindow):
             "events": EventsPage,
             "repair": RepairPage,
             "reports": ReportsPage,
+            "history": HistoryPage,
             "knowledge": KnowledgePage,
             "settings": SettingsPage,
         }
@@ -72,6 +74,15 @@ class MainWindow(QMainWindow):
 
         self._page_index = {pid: i for i, pid in enumerate(page_classes.keys())}
         self._stack.setCurrentIndex(0)
+
+    def schedule_startup_scan(self) -> None:
+        """Run a full scan shortly after the window is shown."""
+        QTimer.singleShot(500, self._trigger_startup_scan)
+
+    def _trigger_startup_scan(self) -> None:
+        dashboard = self._pages.get("dashboard")
+        if dashboard and hasattr(dashboard, "_run_scan"):
+            dashboard._run_scan()
 
     def _on_page_changed(self, page_id: str) -> None:
         if page_id in self._page_index:

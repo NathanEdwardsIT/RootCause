@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from typing import Any, Callable
 
@@ -37,11 +38,20 @@ class CollectionOrchestrator:
             "platform": "Windows",
         }
         total = len(self._collectors)
-        for i, collector in enumerate(self._collectors):
-            if self._progress_callback:
-                self._progress_callback(collector.name, i + 1, total)
-            logger.info("Collecting: %s", collector.name)
-            snapshot[collector.name] = collector.safe_collect()
+        completed = 0
+
+        with ThreadPoolExecutor(max_workers=total) as pool:
+            futures = {
+                pool.submit(collector.safe_collect): collector
+                for collector in self._collectors
+            }
+            for future in as_completed(futures):
+                collector = futures[future]
+                completed += 1
+                if self._progress_callback:
+                    self._progress_callback(collector.name, completed, total)
+                logger.info("Collecting: %s", collector.name)
+                snapshot[collector.name] = future.result()
         return snapshot
 
     def collect_category(self, category: str) -> dict[str, Any]:

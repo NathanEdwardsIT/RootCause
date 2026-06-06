@@ -4,7 +4,7 @@ from pathlib import Path
 
 APP_NAME = "RootCause"
 APP_VERSION = "1.0.0"
-APP_TAGLINE = "Advanced PC Diagnostic Platform"
+APP_TAGLINE = "PC Diagnostic Tool"
 
 # Paths
 BASE_DIR = Path(__file__).resolve().parent.parent

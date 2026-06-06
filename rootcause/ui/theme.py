@@ -1,4 +1,4 @@
-"""Premium dark theme — Linear × Arc × Windows 11 aesthetic."""
+"""Dark theme for the application UI."""
 
 from __future__ import annotations
 

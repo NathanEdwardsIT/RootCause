@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
-from PyQt6.QtWidgets import QHBoxLayout, QVBoxLayout, QLabel, QTableWidget, QTableWidgetItem, QHeaderView
+from PyQt6.QtWidgets import (
+    QHBoxLayout, QVBoxLayout, QTableWidget, QTableWidgetItem,
+    QHeaderView, QStackedWidget, QWidget,
+)
 
 from rootcause.ui.pages.base_page import BasePage
 from rootcause.ui.widgets.cards import Card, InfoRow, MetricCard
+from rootcause.ui.widgets.empty_state import EmptyState
 from rootcause.ui.theme import Colors
 
 
@@ -17,21 +21,32 @@ class HardwarePage(BasePage):
     def _build_ui(self) -> None:
         self.add_page_header("Hardware Analysis", "CPU, memory, storage, GPU, and sensor data")
 
-        self._metrics_row = QHBoxLayout()
+        self._stack = QStackedWidget()
+
+        self._empty = EmptyState("Run a full scan to view hardware details.")
+        self._empty.scan_requested.connect(self.request_full_scan)
+        self._stack.addWidget(self._empty)
+
+        data_panel = QWidget()
+        data_layout = QVBoxLayout(data_panel)
+        data_layout.setContentsMargins(0, 0, 0, 0)
+        data_layout.setSpacing(16)
+
+        metrics_row = QHBoxLayout()
         self._cpu_card = MetricCard("CPU Cores")
         self._ram_card = MetricCard("Total RAM")
         self._disk_card = MetricCard("Disk Usage")
         self._gpu_card = MetricCard("GPU")
-        self._metrics_row.addWidget(self._cpu_card)
-        self._metrics_row.addWidget(self._ram_card)
-        self._metrics_row.addWidget(self._disk_card)
-        self._metrics_row.addWidget(self._gpu_card)
-        self._layout.addLayout(self._metrics_row)
+        metrics_row.addWidget(self._cpu_card)
+        metrics_row.addWidget(self._ram_card)
+        metrics_row.addWidget(self._disk_card)
+        metrics_row.addWidget(self._gpu_card)
+        data_layout.addLayout(metrics_row)
 
         self._info_card = Card("Hardware Details")
         self._info_layout = QVBoxLayout()
         self._info_card.add_layout(self._info_layout)
-        self._layout.addWidget(self._info_card)
+        data_layout.addWidget(self._info_card)
 
         self._disk_card_table = Card("Storage Devices")
         self._disk_table = QTableWidget()
@@ -40,14 +55,18 @@ class HardwarePage(BasePage):
         self._disk_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self._disk_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._disk_card_table.add_widget(self._disk_table)
-        self._layout.addWidget(self._disk_card_table)
+        data_layout.addWidget(self._disk_card_table)
 
+        self._stack.addWidget(data_panel)
+        self._layout.addWidget(self._stack)
         self.add_stretch()
 
     def on_show(self) -> None:
-        if not self.app._cached_snapshot:
-            self.app.run_full_collection()
-        self._populate()
+        if self.app.has_snapshot:
+            self._stack.setCurrentIndex(1)
+            self._populate()
+        else:
+            self._stack.setCurrentIndex(0)
 
     def _populate(self) -> None:
         snap = self.app.snapshot

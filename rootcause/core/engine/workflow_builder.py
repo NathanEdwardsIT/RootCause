@@ -49,11 +49,23 @@ def build_automated_workflow(
     }
 
     if repair_ids:
+        from rootcause.core.repair.repair_catalog import SUITE_BY_ID
+        suite_names = []
+        total_steps = 0
+        for rid in repair_ids:
+            suite = SUITE_BY_ID.get(rid)
+            if suite:
+                suite_names.append(f"{suite.name} ({suite.step_count} steps)")
+                total_steps += suite.step_count
+        desc = (
+            f"{len(repair_ids)} comprehensive repair suite(s) available "
+            f"({total_steps} total steps) with restore points and logging."
+        )
         nodes["repair"] = WorkflowNode(
             id="repair",
             node_type=NodeType.ACTION,
-            title="Recommended Repairs",
-            description="The following automated repairs may resolve this issue.",
+            title="Comprehensive Repair Suites",
+            description=desc,
             resolutions=repair_ids,
         )
 

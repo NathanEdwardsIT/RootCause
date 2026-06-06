@@ -1,4 +1,4 @@
-"""Base page with premium layout."""
+"""Base page layout."""
 
 from __future__ import annotations
 
@@ -45,3 +45,10 @@ class BasePage(QWidget):
 
     def on_show(self) -> None:
         pass
+
+    def request_full_scan(self) -> None:
+        """Navigate to dashboard and start a full system scan."""
+        self.app.window.navigate_to("dashboard")
+        dashboard = self.app.window._pages.get("dashboard")
+        if dashboard and hasattr(dashboard, "_run_scan"):
+            dashboard._run_scan()

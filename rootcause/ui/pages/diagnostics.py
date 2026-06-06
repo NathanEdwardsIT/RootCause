@@ -11,8 +11,10 @@ from PyQt6.QtCore import QThread, pyqtSignal
 from rootcause.config import ISSUE_CATEGORIES
 from rootcause.ui.pages.base_page import BasePage
 from rootcause.ui.widgets.cards import Card, StatusBadge, WorkflowTile
-from rootcause.ui.widgets.progress import DiagnosticProgress, CollectionProgress
+from rootcause.ui.widgets.progress import DiagnosticProgress
 from rootcause.ui.theme import Colors
+from rootcause.ui.workers import RepairWorker
+from rootcause.ui.dialogs.repair_confirm import confirm_repair
 
 
 class DiagnosticWorker(QThread):
@@ -31,18 +33,6 @@ class DiagnosticWorker(QThread):
             self.workflow_id, self.app.snapshot
         )
         self.finished.emit(result)
-
-
-class RepairWorker(QThread):
-    finished = pyqtSignal(dict)
-
-    def __init__(self, repair_engine, repair_id: str) -> None:
-        super().__init__()
-        self.engine = repair_engine
-        self.repair_id = repair_id
-
-    def run(self) -> None:
-        self.finished.emit(self.engine.execute(self.repair_id))
 
 
 class DiagnosticsPage(BasePage):
@@ -236,25 +226,45 @@ class DiagnosticsPage(BasePage):
 
         repair_ids = result.get("repair_ids", [])
         if repair_ids and result.get("completed"):
-            repair_title = QLabel("<b>Automated Repairs Available:</b>")
+            repair_title = QLabel("<b>Comprehensive Repair Suites Available:</b>")
             repair_title.setStyleSheet(f"color: {Colors.ACCENT}; font-size: 12px; margin-top: 8px;")
             self._repair_layout.addWidget(repair_title)
             for rid in repair_ids:
                 repair = self.app.repair_engine.get_repair(rid)
                 if repair:
-                    btn = QPushButton(f"Run: {repair.name} ({repair.risk_level} risk)")
+                    btn = QPushButton(
+                        f"Run: {repair.name} ({repair.step_count} steps, {repair.risk_level} risk)"
+                    )
                     btn.clicked.connect(lambda checked, r=rid: self._run_repair(r))
                     self._repair_layout.addWidget(btn)
+                    detail = QLabel(repair.description[:200] + "...")
+                    detail.setWordWrap(True)
+                    detail.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 10px; margin-left: 8px;")
+                    self._repair_layout.addWidget(detail)
 
     def _run_repair(self, repair_id: str) -> None:
-        self._status_label.setText(f"Executing repair: {repair_id}...")
+        repair = self.app.repair_engine.get_repair(repair_id)
+        if not repair or not confirm_repair(self, repair):
+            return
+        self._status_label.setText(f"Running repair suite: {repair.name}...")
+        self._status_label.setStyleSheet(f"color: {Colors.TEXT_SECONDARY}; font-size: 12px;")
         self._repair_worker = RepairWorker(self.app.repair_engine, repair_id)
+        self._repair_worker.progress.connect(self._on_repair_progress)
         self._repair_worker.finished.connect(self._on_repair_done)
         self._repair_worker.start()
 
+    def _on_repair_progress(self, payload: dict) -> None:
+        pct = payload.get("percent", 0)
+        msg = payload.get("message") or payload.get("step_name") or ""
+        if msg:
+            self._status_label.setText(f"[{pct}%] {msg}")
+
     def _on_repair_done(self, result: dict) -> None:
         if result.get("success"):
-            self._status_label.setText(f"Repair completed: {result.get('name', '')}")
+            self._status_label.setText(
+                f"Repair suite completed: {result.get('name', '')} "
+                f"({result.get('steps_completed', 0)}/{result.get('steps_total', 0)} steps)"
+            )
             self._status_label.setStyleSheet(f"color: {Colors.SUCCESS}; font-size: 12px;")
         else:
             self._status_label.setText(f"Repair failed: {result.get('error', 'Unknown')}")

@@ -1,98 +1,77 @@
 # RootCause
 
-**Advanced PC Diagnostic and Troubleshooting Platform**
-
-RootCause is a professional desktop application for Windows that diagnoses, analyzes, and guides users through resolving PC problems. Built for IT technicians, repair shops, and advanced users.
-
-![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-blue)
-![PyQt6](https://img.shields.io/badge/UI-PyQt6-green)
-![Platform](https://img.shields.io/badge/Platform-Windows-lightgrey)
+Windows desktop app for PC diagnostics, guided troubleshooting, and software repairs.
 
 ## Features
 
-- **Dashboard** — System overview with health score, metrics, and quick findings
-- **Diagnostics** — Node-based troubleshooting workflows with confidence scoring
-- **Troubleshooting Center** — Category-based guided issue resolution
-- **System Health** — Weighted 0–100 health score across 7 domains
-- **Hardware Analysis** — CPU, RAM, storage, GPU, temperatures, SMART data
-- **Network Analysis** — Adapters, connectivity, DNS, routing
-- **Event Log Analysis** — Critical events, warnings, repeated failures
-- **Software Repair Center** — Guided repairs (SFC, DISM, DNS flush, network reset, etc.)
-- **PDF Reports** — Professional diagnostic reports with ReportLab
-- **Knowledge Base** — Searchable troubleshooting database with 15+ articles
-- **Modern UI** — Dark mode, rounded cards, animated health gauge, sidebar navigation
+- **Dashboard** - System overview with health score and quick findings
+- **Diagnostics** - Workflow-based troubleshooting with confidence scoring
+- **System Health** - Weighted 0-100 score across 7 categories
+- **Hardware / Network / Events** - Detailed analysis pages
+- **Software Repair Center** - SFC, DISM, DNS flush, network reset, and more
+- **History** - Scan history, before/after comparison, diagnostic session log
+- **PDF Reports** - Exportable diagnostic reports
+- **Knowledge Base** - Searchable troubleshooting articles
 
 ## Quick Start
 
 ### Prerequisites
 
 - Windows 10/11
-- Python 3.12 or later
-- Administrator privileges recommended for repair operations
+- Python 3.12+
+- Administrator privileges recommended for repair operations (use `run_as_admin.bat`)
 
 ### Installation
 
 ```bash
-# Clone or navigate to the project directory
 cd "IT Troubleshooting Project"
-
-# Install dependencies
 python -m pip install -r requirements.txt
-
-# Launch the application
 python run.py
 ```
 
 ### First Run
 
-1. Launch RootCause — the dashboard opens with the sidebar navigation
-2. Click **Run Full Scan** on the Dashboard to collect system data
-3. Review your **System Health** score and findings
-4. Use **Diagnostics** or **Troubleshooting Center** to investigate specific issues
-5. Generate a **PDF Report** from the Reports section
+1. Launch RootCause from the Dashboard
+2. Click **Run Full System Scan**
+3. Review health score and findings
+4. Use Diagnostics or Troubleshooting for specific issues
+5. Generate a PDF report or export JSON from History
+
+## Development
+
+```bash
+python -m pip install -r requirements-dev.txt
+pytest
+python scripts/build_exe.py   # requires: pip install pyinstaller
+```
 
 ## Project Structure
 
 ```
 rootcause/
-├── main.py              # Entry point
-├── app.py               # Application orchestrator
-├── config.py            # Configuration and constants
-├── collectors/          # System data collection (CPU, RAM, network, events...)
-├── core/
-│   ├── engine/          # Node-based diagnostic workflow engine
-│   ├── analysis/        # Health scoring, event analysis, evidence
-│   └── repair/          # Software repair center
-├── database/            # SQLAlchemy models, session, repositories
-├── knowledge/           # Knowledge base and search
-├── reports/             # PDF report generation
-└── ui/
-    ├── theme.py         # Dark mode theme
-    ├── widgets/         # Cards, sidebar, health gauge, progress
-    └── pages/           # All application pages
-docs/
-├── architecture.md
-├── developer.md
-└── user_guide.md
+├── collectors/     # System data collection
+├── core/           # Diagnostic engine, analysis, repairs
+├── database/       # SQLAlchemy models and repositories
+├── knowledge/      # Knowledge base
+├── reports/        # PDF generation
+├── ui/             # PyQt6 interface
+└── utils/          # Settings, admin checks
+docs/               # Architecture, developer, and user guides
 ```
-
-## Tech Stack
-
-| Component | Technology |
-|-----------|-----------|
-| Language | Python 3.12+ |
-| UI Framework | PyQt6 |
-| Database | SQLAlchemy + SQLite |
-| Reports | ReportLab |
-| System Info | psutil, pywin32, WMI |
-| Platform | Windows APIs |
 
 ## Documentation
 
-- [Architecture Guide](docs/architecture.md) — System design and module overview
-- [Developer Guide](docs/developer.md) — Contributing and extending RootCause
-- [User Guide](docs/user_guide.md) — End-user documentation
+- [Architecture Guide](docs/architecture.md)
+- [Developer Guide](docs/developer.md)
+- [User Guide](docs/user_guide.md)
 
-## License
+## Data Storage
 
-This project is provided as-is for diagnostic and troubleshooting purposes. Repair operations may require administrator privileges and should be used with appropriate caution.
+All data is stored locally in `data/`:
+
+- `data/rootcause.db` - Sessions, snapshots, knowledge base
+- `data/reports/` - PDF reports
+- `data/exports/` - JSON snapshot exports
+- `data/logs/` - Application logs
+
+No data is sent to external servers.

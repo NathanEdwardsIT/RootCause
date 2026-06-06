@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
-from PyQt6.QtWidgets import QVBoxLayout, QTableWidget, QTableWidgetItem, QHeaderView, QLabel
+from PyQt6.QtWidgets import (
+    QHBoxLayout, QVBoxLayout, QTableWidget, QTableWidgetItem,
+    QHeaderView, QStackedWidget, QWidget, QLabel,
+)
 
 from rootcause.ui.pages.base_page import BasePage
 from rootcause.ui.widgets.cards import Card, StatusBadge, InfoRow
+from rootcause.ui.widgets.empty_state import EmptyState
 from rootcause.ui.theme import Colors
 
 
@@ -17,10 +21,20 @@ class NetworkPage(BasePage):
     def _build_ui(self) -> None:
         self.add_page_header("Network Analysis", "Adapters, connectivity, DNS, and routing")
 
+        self._stack = QStackedWidget()
+        self._empty = EmptyState("Run a full scan to view network details.")
+        self._empty.scan_requested.connect(self.request_full_scan)
+        self._stack.addWidget(self._empty)
+
+        data_panel = QWidget()
+        data_layout = QVBoxLayout(data_panel)
+        data_layout.setContentsMargins(0, 0, 0, 0)
+        data_layout.setSpacing(16)
+
         self._conn_card = Card("Connectivity Status")
         self._conn_layout = QVBoxLayout()
         self._conn_card.add_layout(self._conn_layout)
-        self._layout.addWidget(self._conn_card)
+        data_layout.addWidget(self._conn_card)
 
         self._iface_card = Card("Network Interfaces")
         self._iface_table = QTableWidget()
@@ -29,19 +43,23 @@ class NetworkPage(BasePage):
         self._iface_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self._iface_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._iface_card.add_widget(self._iface_table)
-        self._layout.addWidget(self._iface_card)
+        data_layout.addWidget(self._iface_card)
 
         self._dns_card = Card("DNS Configuration")
         self._dns_layout = QVBoxLayout()
         self._dns_card.add_layout(self._dns_layout)
-        self._layout.addWidget(self._dns_card)
+        data_layout.addWidget(self._dns_card)
 
+        self._stack.addWidget(data_panel)
+        self._layout.addWidget(self._stack)
         self.add_stretch()
 
     def on_show(self) -> None:
-        if not self.app._cached_snapshot:
-            self.app.run_full_collection()
-        self._populate()
+        if self.app.has_snapshot:
+            self._stack.setCurrentIndex(1)
+            self._populate()
+        else:
+            self._stack.setCurrentIndex(0)
 
     def _populate(self) -> None:
         net = self.app.snapshot.get("network", {})
@@ -54,7 +72,6 @@ class NetworkPage(BasePage):
         for target, result in net.get("connectivity", {}).items():
             if isinstance(result, dict):
                 reachable = result.get("reachable", False)
-                from PyQt6.QtWidgets import QHBoxLayout, QWidget
                 row = QHBoxLayout()
                 badge = StatusBadge("ONLINE" if reachable else "OFFLINE",
                                     "success" if reachable else "error")

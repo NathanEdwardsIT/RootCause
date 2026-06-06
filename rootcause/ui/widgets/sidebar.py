@@ -1,4 +1,4 @@
-"""Premium sidebar navigation."""
+"""Sidebar navigation."""
 
 from __future__ import annotations
 
@@ -30,6 +30,7 @@ NAV_SECTIONS = [
     ("TOOLS", [
         ("repair", "Software Repair", "⚙", "#fb923c"),
         ("reports", "Reports", "▤", "#818cf8"),
+        ("history", "History", "◷", "#94a3b8"),
         ("knowledge", "Knowledge Base", "☷", "#2dd4bf"),
         ("settings", "Settings", "⊞", "#71717a"),
     ]),

@@ -66,6 +66,17 @@ class SnapshotRepository:
             .first()
         )
 
+    def get_by_id(self, snapshot_id: int) -> Optional[SystemSnapshot]:
+        return self.session.query(SystemSnapshot).filter(SystemSnapshot.id == snapshot_id).first()
+
+    def list_recent(self, limit: int = 20) -> list[SystemSnapshot]:
+        return (
+            self.session.query(SystemSnapshot)
+            .order_by(SystemSnapshot.created_at.desc())
+            .limit(limit)
+            .all()
+        )
+
 
 class KnowledgeRepository:
     def __init__(self, session: Session) -> None:

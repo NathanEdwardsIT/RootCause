@@ -1,0 +1,6 @@
+PyQt6>=6.6.0
+SQLAlchemy>=2.0.0
+ReportLab>=4.0.0
+psutil>=5.9.0
+pywin32>=306
+WMI>=1.5.1

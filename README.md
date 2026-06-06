@@ -8,6 +8,13 @@ RootCause is a professional desktop application for Windows that diagnoses, anal
 ![PyQt6](https://img.shields.io/badge/UI-PyQt6-green)
 ![Platform](https://img.shields.io/badge/Platform-Windows-lightgrey)
 
+##Screenshots
+
+<img width="1401" height="679" alt="image" src="https://github.com/user-attachments/assets/35fc4336-67ff-4548-98fc-e53bfbf0f4db" />
+<img width="1425" height="796" alt="image" src="https://github.com/user-attachments/assets/a9b61724-3f5f-4f6a-9a20-4339a442187a" />
+<img width="1387" height="743" alt="image" src="https://github.com/user-attachments/assets/70772414-e31f-41a3-8345-2243ea623977" />
+
+
 ## Features
 
 - **Dashboard** — System overview with health score, metrics, and quick findings
